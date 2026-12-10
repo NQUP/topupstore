@@ -20,6 +20,17 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Admin account setup
+
+1. Register the account through `/register`.
+2. From the project directory in PowerShell, promote that account using its registered email:
+
+   ```powershell
+   npm run admin:promote -- admin@example.com
+   ```
+
+The script loads `DATABASE_URL` from the project environment, verifies the account exists, and updates only its role to `ADMIN`. It does not create accounts or change passwords, email addresses, or profile data. The command fails without changing data if the email is not registered.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

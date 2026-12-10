@@ -1,0 +1,4 @@
+﻿import Link from "next/link";
+import { ClipboardList, LogIn } from "lucide-react";
+
+export default function CheckOrderPage() { return <section className="page-shell section-space"><div className="card mx-auto max-w-2xl px-6 py-14 text-center"><span className="mx-auto grid size-14 place-items-center rounded-3xl bg-violet-100 text-violet-700"><ClipboardList className="size-7" /></span><h1 className="mt-5 text-3xl font-black tracking-tight text-slate-900">Cek pesanan Anda</h1><p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-slate-500">Untuk menjaga privasi, riwayat dan detail pesanan hanya dapat dibuka dari akun yang membuat pesanan tersebut.</p><div className="mt-7 flex flex-wrap justify-center gap-3"><Link href="/orders" className="btn-primary">Lihat pesanan saya</Link><Link href="/login?next=/orders" className="btn-secondary"><LogIn className="size-4" /> Masuk</Link></div></div></section>; }

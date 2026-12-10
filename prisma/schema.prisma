@@ -1,0 +1,538 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  CUSTOMER
+  ADMIN
+  SUPPORT
+  FINANCE
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  PENDING_VERIFICATION
+}
+
+enum GameStatus {
+  ACTIVE
+  INACTIVE
+  MAINTENANCE
+}
+
+enum ProductStatus {
+  ACTIVE
+  INACTIVE
+  OUT_OF_STOCK
+  MAINTENANCE
+}
+
+enum OrderStatus {
+  PENDING
+  AWAITING_PAYMENT
+  PROCESSING
+  COMPLETED
+  FAILED
+  CANCELLED
+  EXPIRED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+enum PaymentStatus {
+  PENDING
+  AUTHORIZED
+  PAID
+  FAILED
+  EXPIRED
+  CANCELLED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+enum TransactionStatus {
+  PENDING
+  PROCESSING
+  SUCCEEDED
+  FAILED
+  CANCELLED
+  REFUNDED
+}
+
+enum TransactionType {
+  PAYMENT
+  REFUND
+  ADJUSTMENT
+  WALLET_TOP_UP
+  WALLET_DEBIT
+  PAYOUT
+}
+
+enum SupplierStatus {
+  ACTIVE
+  INACTIVE
+  MAINTENANCE
+}
+
+enum WalletTransactionType {
+  CREDIT
+  DEBIT
+  REFUND
+  ADJUSTMENT
+}
+
+enum PromotionType {
+  PERCENTAGE
+  FIXED_AMOUNT
+  BONUS_PRODUCT
+}
+
+enum AuditAction {
+  CREATE
+  UPDATE
+  DELETE
+  LOGIN
+  LOGOUT
+  STATUS_CHANGE
+  PAYMENT_CALLBACK
+}
+
+model User {
+  id              String     @id @default(uuid()) @db.Uuid
+  email           String     @unique @db.VarChar(255)
+  phone           String?    @unique @db.VarChar(32)
+  passwordHash    String     @db.VarChar(255)
+  role            UserRole   @default(CUSTOMER)
+  status          UserStatus @default(PENDING_VERIFICATION)
+  emailVerifiedAt DateTime?
+  lastLoginAt     DateTime?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  profile      UserProfile?
+  orders       Order[]
+  couponUsages CouponUsage[]
+  wallet       Wallet?
+  auditLogs    AuditLog[]
+
+  @@index([status, createdAt])
+}
+
+model UserProfile {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @unique @db.Uuid
+  fullName    String?   @db.VarChar(150)
+  displayName String?   @db.VarChar(80)
+  avatarUrl   String?   @db.VarChar(2048)
+  dateOfBirth DateTime? @db.Date
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Category {
+  id          String   @id @default(uuid()) @db.Uuid
+  parentId    String?  @db.Uuid
+  name        String   @db.VarChar(100)
+  slug        String   @unique @db.VarChar(120)
+  description String?  @db.Text
+  imageUrl    String?  @db.VarChar(2048)
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  parent     Category?   @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children   Category[]  @relation("CategoryHierarchy")
+  games      Game[]
+  promotions Promotion[] @relation("PromotionCategories")
+
+  @@index([parentId, sortOrder])
+  @@index([isActive, sortOrder])
+}
+
+model Game {
+  id          String     @id @default(uuid()) @db.Uuid
+  categoryId  String     @db.Uuid
+  code        String     @unique @db.VarChar(64)
+  slug        String     @unique @db.VarChar(120)
+  name        String     @db.VarChar(150)
+  publisher   String?    @db.VarChar(150)
+  description String?    @db.Text
+  imageUrl    String?    @db.VarChar(2048)
+  inputSchema Json
+  status      GameStatus @default(ACTIVE)
+  sortOrder   Int        @default(0)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  category   Category      @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  products   GameProduct[]
+  orderItems OrderItem[]
+  promotions Promotion[]   @relation("PromotionGames")
+
+  @@index([categoryId, status, sortOrder])
+  @@index([status, sortOrder])
+}
+
+model GameProduct {
+  id           String        @id @default(uuid()) @db.Uuid
+  gameId       String        @db.Uuid
+  sku          String        @db.VarChar(100)
+  name         String        @db.VarChar(150)
+  description  String?       @db.Text
+  denomination String?       @db.VarChar(100)
+  currency     String        @default("IDR") @db.Char(3)
+  faceValue    Decimal       @db.Decimal(18, 2)
+  costPrice    Decimal?      @db.Decimal(18, 2)
+  sellingPrice Decimal       @db.Decimal(18, 2)
+  status       ProductStatus @default(ACTIVE)
+  sortOrder    Int           @default(0)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  game             Game              @relation(fields: [gameId], references: [id], onDelete: Restrict)
+  orderItems       OrderItem[]
+  supplierProducts SupplierProduct[]
+  promotions       Promotion[]       @relation("PromotionProducts")
+
+  @@unique([gameId, sku])
+  @@index([gameId, status, sortOrder])
+  @@index([status])
+}
+
+model Order {
+  id             String      @id @default(uuid()) @db.Uuid
+  userId         String?     @db.Uuid
+  orderNumber    String      @unique @db.VarChar(32)
+  idempotencyKey String      @unique @db.VarChar(128)
+  email          String?     @db.VarChar(255)
+  phone          String?     @db.VarChar(32)
+  currency       String      @default("IDR") @db.Char(3)
+  subtotalAmount Decimal     @db.Decimal(18, 2)
+  discountAmount Decimal     @default(0) @db.Decimal(18, 2)
+  feeAmount      Decimal     @default(0) @db.Decimal(18, 2)
+  totalAmount    Decimal     @db.Decimal(18, 2)
+  status         OrderStatus @default(PENDING)
+  notes          String?     @db.Text
+  expiresAt      DateTime?
+  paidAt         DateTime?
+  completedAt    DateTime?
+  cancelledAt    DateTime?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  user               User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
+  items              OrderItem[]
+  payments           Payment[]
+  transactions       Transaction[]
+  couponUsages       CouponUsage[]
+  walletTransactions WalletTransaction[]
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+  @@index([expiresAt])
+}
+
+model OrderItem {
+  id            String   @id @default(uuid()) @db.Uuid
+  orderId       String   @db.Uuid
+  gameId        String   @db.Uuid
+  gameProductId String?  @db.Uuid
+  gameName      String   @db.VarChar(150)
+  productName   String   @db.VarChar(150)
+  productSku    String   @db.VarChar(100)
+  denomination  String?  @db.VarChar(100)
+  customerInput Json
+  quantity      Int      @default(1)
+  unitPrice     Decimal  @db.Decimal(18, 2)
+  unitCost      Decimal? @db.Decimal(18, 2)
+  totalAmount   Decimal  @db.Decimal(18, 2)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  order                Order                 @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  game                 Game                  @relation(fields: [gameId], references: [id], onDelete: Restrict)
+  gameProduct          GameProduct?          @relation(fields: [gameProductId], references: [id], onDelete: SetNull)
+  supplierTransactions SupplierTransaction[]
+
+  @@index([orderId])
+  @@index([gameId])
+  @@index([gameProductId])
+}
+
+model PaymentMethod {
+  id            String   @id @default(uuid()) @db.Uuid
+  code          String   @unique @db.VarChar(64)
+  name          String   @db.VarChar(100)
+  provider      String   @db.VarChar(100)
+  description   String?  @db.Text
+  instructions  String?  @db.Text
+  iconUrl       String?  @db.VarChar(2048)
+  feeFlat       Decimal  @default(0) @db.Decimal(18, 2)
+  feePercent    Decimal  @default(0) @db.Decimal(5, 2)
+  minimumAmount Decimal? @db.Decimal(18, 2)
+  maximumAmount Decimal? @db.Decimal(18, 2)
+  isActive      Boolean  @default(true)
+  sortOrder     Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  payments Payment[]
+
+  @@index([isActive, sortOrder])
+}
+
+model Payment {
+  id                String        @id @default(uuid()) @db.Uuid
+  orderId           String        @db.Uuid
+  paymentMethodId   String        @db.Uuid
+  idempotencyKey    String        @unique @db.VarChar(128)
+  providerReference String?       @unique @db.VarChar(191)
+  amount            Decimal       @db.Decimal(18, 2)
+  feeAmount         Decimal       @default(0) @db.Decimal(18, 2)
+  currency          String        @default("IDR") @db.Char(3)
+  status            PaymentStatus @default(PENDING)
+  expiresAt         DateTime?
+  paidAt            DateTime?
+  failureCode       String?       @db.VarChar(100)
+  failureMessage    String?       @db.Text
+  providerMetadata  Json?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  order              Order               @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  paymentMethod      PaymentMethod       @relation(fields: [paymentMethodId], references: [id], onDelete: Restrict)
+  transactions       Transaction[]
+  walletTransactions WalletTransaction[]
+
+  @@index([orderId, createdAt])
+  @@index([paymentMethodId, status])
+  @@index([status, expiresAt])
+}
+
+model Transaction {
+  id             String            @id @default(uuid()) @db.Uuid
+  orderId        String?           @db.Uuid
+  paymentId      String?           @db.Uuid
+  reference      String            @unique @db.VarChar(64)
+  idempotencyKey String            @unique @db.VarChar(128)
+  type           TransactionType
+  status         TransactionStatus @default(PENDING)
+  amount         Decimal           @db.Decimal(18, 2)
+  currency       String            @default("IDR") @db.Char(3)
+  description    String?           @db.Text
+  metadata       Json?
+  processedAt    DateTime?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  order             Order?             @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  payment           Payment?           @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+  walletTransaction WalletTransaction?
+
+  @@index([orderId, createdAt])
+  @@index([paymentId, createdAt])
+  @@index([type, status, createdAt])
+}
+
+model Supplier {
+  id                String         @id @default(uuid()) @db.Uuid
+  code              String         @unique @db.VarChar(64)
+  name              String         @db.VarChar(150)
+  status            SupplierStatus @default(ACTIVE)
+  baseUrl           String?        @db.VarChar(2048)
+  webhookSecretHint String?        @db.VarChar(255)
+  configuration     Json?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  products SupplierProduct[]
+
+  @@index([status])
+}
+
+model SupplierProduct {
+  id            String        @id @default(uuid()) @db.Uuid
+  supplierId    String        @db.Uuid
+  gameProductId String        @db.Uuid
+  externalSku   String        @db.VarChar(100)
+  costPrice     Decimal       @db.Decimal(18, 2)
+  currency      String        @default("IDR") @db.Char(3)
+  status        ProductStatus @default(ACTIVE)
+  configuration Json?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  supplier             Supplier              @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  gameProduct          GameProduct           @relation(fields: [gameProductId], references: [id], onDelete: Restrict)
+  supplierTransactions SupplierTransaction[]
+
+  @@unique([supplierId, externalSku])
+  @@unique([supplierId, gameProductId])
+  @@index([gameProductId, status])
+}
+
+model SupplierTransaction {
+  id                String            @id @default(uuid()) @db.Uuid
+  supplierProductId String?           @db.Uuid
+  orderItemId       String            @db.Uuid
+  idempotencyKey    String            @unique @db.VarChar(128)
+  supplierReference String?           @unique @db.VarChar(191)
+  status            TransactionStatus @default(PENDING)
+  requestedAmount   Decimal           @db.Decimal(18, 2)
+  chargedAmount     Decimal?          @db.Decimal(18, 2)
+  requestPayload    Json?
+  responsePayload   Json?
+  failureCode       String?           @db.VarChar(100)
+  failureMessage    String?           @db.Text
+  processedAt       DateTime?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  supplierProduct SupplierProduct? @relation(fields: [supplierProductId], references: [id], onDelete: SetNull)
+  orderItem       OrderItem        @relation(fields: [orderItemId], references: [id], onDelete: Restrict)
+
+  @@index([orderItemId, createdAt])
+  @@index([status, createdAt])
+}
+
+model Wallet {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @unique @db.Uuid
+  currency  String   @default("IDR") @db.Char(3)
+  balance   Decimal  @default(0) @db.Decimal(18, 2)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user         User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions WalletTransaction[]
+}
+
+model WalletTransaction {
+  id             String                @id @default(uuid()) @db.Uuid
+  walletId       String                @db.Uuid
+  orderId        String?               @db.Uuid
+  paymentId      String?               @db.Uuid
+  transactionId  String?               @unique @db.Uuid
+  idempotencyKey String                @unique @db.VarChar(128)
+  type           WalletTransactionType
+  status         TransactionStatus     @default(PENDING)
+  amount         Decimal               @db.Decimal(18, 2)
+  balanceBefore  Decimal               @db.Decimal(18, 2)
+  balanceAfter   Decimal               @db.Decimal(18, 2)
+  description    String?               @db.Text
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+
+  wallet      Wallet       @relation(fields: [walletId], references: [id], onDelete: Restrict)
+  order       Order?       @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  payment     Payment?     @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+  transaction Transaction? @relation(fields: [transactionId], references: [id], onDelete: SetNull)
+
+  @@index([walletId, createdAt])
+  @@index([orderId])
+  @@index([paymentId])
+  @@index([status, createdAt])
+}
+
+model Promotion {
+  id              String        @id @default(uuid()) @db.Uuid
+  code            String?       @unique @db.VarChar(64)
+  name            String        @db.VarChar(150)
+  description     String?       @db.Text
+  type            PromotionType
+  discountValue   Decimal?      @db.Decimal(18, 2)
+  minimumAmount   Decimal?      @db.Decimal(18, 2)
+  maximumDiscount Decimal?      @db.Decimal(18, 2)
+  startsAt        DateTime
+  endsAt          DateTime
+  usageLimit      Int?
+  usageCount      Int           @default(0)
+  isActive        Boolean       @default(true)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  categories Category[]    @relation("PromotionCategories")
+  games      Game[]        @relation("PromotionGames")
+  products   GameProduct[] @relation("PromotionProducts")
+  coupons    Coupon[]
+
+  @@index([isActive, startsAt, endsAt])
+}
+
+model Coupon {
+  id           String    @id @default(uuid()) @db.Uuid
+  promotionId  String?   @db.Uuid
+  code         String    @unique @db.VarChar(64)
+  description  String?   @db.Text
+  usageLimit   Int?
+  usageCount   Int       @default(0)
+  perUserLimit Int       @default(1)
+  startsAt     DateTime?
+  endsAt       DateTime?
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  promotion Promotion?    @relation(fields: [promotionId], references: [id], onDelete: SetNull)
+  usages    CouponUsage[]
+
+  @@index([isActive, startsAt, endsAt])
+}
+
+model CouponUsage {
+  id             String   @id @default(uuid()) @db.Uuid
+  couponId       String   @db.Uuid
+  userId         String?  @db.Uuid
+  orderId        String   @db.Uuid
+  discountAmount Decimal  @db.Decimal(18, 2)
+  usedAt         DateTime @default(now())
+
+  coupon Coupon @relation(fields: [couponId], references: [id], onDelete: Restrict)
+  user   User?  @relation(fields: [userId], references: [id], onDelete: SetNull)
+  order  Order  @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@unique([couponId, orderId])
+  @@index([couponId, userId])
+  @@index([userId, usedAt])
+}
+
+model SiteSetting {
+  id          String   @id @default(uuid()) @db.Uuid
+  key         String   @unique @db.VarChar(100)
+  value       Json
+  description String?  @db.Text
+  isPublic    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([isPublic])
+}
+
+model AuditLog {
+  id         String      @id @default(uuid()) @db.Uuid
+  userId     String?     @db.Uuid
+  action     AuditAction
+  entityType String      @db.VarChar(100)
+  entityId   String?     @db.Uuid
+  ipAddress  String?     @db.VarChar(64)
+  userAgent  String?     @db.VarChar(1024)
+  beforeData Json?
+  afterData  Json?
+  metadata   Json?
+  createdAt  DateTime    @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([entityType, entityId, createdAt])
+  @@index([action, createdAt])
+}
