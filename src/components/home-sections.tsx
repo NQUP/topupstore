@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowRight, ChevronDown, CircleHelp, Gamepad2 } from "lucide-react";
+import { ChevronDown, CircleHelp, Gamepad2 } from "lucide-react";
 
 import { formatMoney } from "@/lib/client-api";
 import {

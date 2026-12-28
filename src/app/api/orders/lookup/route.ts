@@ -1,3 +1,4 @@
+import { enforceRateLimit } from "@/lib/shared-rate-limit";
 import { jsonError, jsonSuccess, readJsonBody } from "@/lib/http";
 import {
   consumeOrderLookupAttempt,
@@ -20,6 +21,8 @@ function tooManyRequests(retryAfterSeconds: number) {
 
 export async function POST(request: Request) {
   const clientIp = getOrderLookupClientIp(request);
+  const shared = await enforceRateLimit("lookup", clientIp, 10, 60_000);
+  if (shared) return shared;
   const rateLimit = consumeOrderLookupAttempt(clientIp);
 
   if (!rateLimit.allowed) {

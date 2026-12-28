@@ -1,4 +1,4 @@
-﻿export type ApiError = { code: string; message: string; details?: Record<string, string> };
+export type ApiError = { code: string; message: string; details?: Record<string, string> };
 
 export type CurrentUser = { id: string; email: string; role: "CUSTOMER" | "ADMIN" | "SUPPORT" | "FINANCE" };
 export type Category = { id: string; name: string; slug: string; description: string | null; imageUrl: string | null };
@@ -7,7 +7,7 @@ export type Product = { id: string; sku: string; name: string; description: stri
 export type GameDetail = Omit<Game, "category"> & { inputSchema: unknown; category: { id: string; name: string; slug: string }; products: Product[] };
 
 export type OrderItem = { id: string; gameId: string; gameProductId: string | null; gameName: string; productName: string; productSku: string; denomination: string | null; customerInput: Record<string, unknown>; quantity: number; unitPrice: string; totalAmount: string };
-export type Order = { id: string; orderNumber: string; email: string | null; phone: string | null; currency: string; subtotalAmount: string; discountAmount: string; feeAmount: string; totalAmount: string; status: string; createdAt: string; updatedAt: string; items: OrderItem[]; transactions: Array<{ id: string; reference: string; type: string; status: string; amount: string; currency: string; createdAt: string }> };
+export type Order = { id: string; orderNumber: string; email: string | null; phone: string | null; currency: string; subtotalAmount: string; discountAmount: string; feeAmount: string; totalAmount: string; status: string; expiresAt: string | null; paidAt: string | null; createdAt: string; updatedAt: string; items: OrderItem[]; transactions: Array<{ id: string; reference: string; type: string; status: string; amount: string; currency: string; createdAt: string }> };
 export type OrderStatusLookup = { orderNumber: string; status: string; totalAmount: string; currency: string; createdAt: string; updatedAt: string; items: Array<{ gameName: string; productName: string; denomination: string | null }> };
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {

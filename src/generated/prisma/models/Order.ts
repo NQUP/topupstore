@@ -45,6 +45,7 @@ export type OrderMinAggregateOutputType = {
   userId: string | null
   orderNumber: string | null
   idempotencyKey: string | null
+  requestFingerprint: string | null
   email: string | null
   phone: string | null
   currency: string | null
@@ -67,6 +68,7 @@ export type OrderMaxAggregateOutputType = {
   userId: string | null
   orderNumber: string | null
   idempotencyKey: string | null
+  requestFingerprint: string | null
   email: string | null
   phone: string | null
   currency: string | null
@@ -89,6 +91,7 @@ export type OrderCountAggregateOutputType = {
   userId: number
   orderNumber: number
   idempotencyKey: number
+  requestFingerprint: number
   email: number
   phone: number
   currency: number
@@ -127,6 +130,7 @@ export type OrderMinAggregateInputType = {
   userId?: true
   orderNumber?: true
   idempotencyKey?: true
+  requestFingerprint?: true
   email?: true
   phone?: true
   currency?: true
@@ -149,6 +153,7 @@ export type OrderMaxAggregateInputType = {
   userId?: true
   orderNumber?: true
   idempotencyKey?: true
+  requestFingerprint?: true
   email?: true
   phone?: true
   currency?: true
@@ -171,6 +176,7 @@ export type OrderCountAggregateInputType = {
   userId?: true
   orderNumber?: true
   idempotencyKey?: true
+  requestFingerprint?: true
   email?: true
   phone?: true
   currency?: true
@@ -280,6 +286,7 @@ export type OrderGroupByOutputType = {
   userId: string | null
   orderNumber: string
   idempotencyKey: string
+  requestFingerprint: string | null
   email: string | null
   phone: string | null
   currency: string
@@ -325,6 +332,7 @@ export type OrderWhereInput = {
   userId?: Prisma.UuidNullableFilter<"Order"> | string | null
   orderNumber?: Prisma.StringFilter<"Order"> | string
   idempotencyKey?: Prisma.StringFilter<"Order"> | string
+  requestFingerprint?: Prisma.StringNullableFilter<"Order"> | string | null
   email?: Prisma.StringNullableFilter<"Order"> | string | null
   phone?: Prisma.StringNullableFilter<"Order"> | string | null
   currency?: Prisma.StringFilter<"Order"> | string
@@ -353,6 +361,7 @@ export type OrderOrderByWithRelationInput = {
   userId?: Prisma.SortOrderInput | Prisma.SortOrder
   orderNumber?: Prisma.SortOrder
   idempotencyKey?: Prisma.SortOrder
+  requestFingerprint?: Prisma.SortOrderInput | Prisma.SortOrder
   email?: Prisma.SortOrderInput | Prisma.SortOrder
   phone?: Prisma.SortOrderInput | Prisma.SortOrder
   currency?: Prisma.SortOrder
@@ -384,6 +393,7 @@ export type OrderWhereUniqueInput = Prisma.AtLeast<{
   OR?: Prisma.OrderWhereInput[]
   NOT?: Prisma.OrderWhereInput | Prisma.OrderWhereInput[]
   userId?: Prisma.UuidNullableFilter<"Order"> | string | null
+  requestFingerprint?: Prisma.StringNullableFilter<"Order"> | string | null
   email?: Prisma.StringNullableFilter<"Order"> | string | null
   phone?: Prisma.StringNullableFilter<"Order"> | string | null
   currency?: Prisma.StringFilter<"Order"> | string
@@ -412,6 +422,7 @@ export type OrderOrderByWithAggregationInput = {
   userId?: Prisma.SortOrderInput | Prisma.SortOrder
   orderNumber?: Prisma.SortOrder
   idempotencyKey?: Prisma.SortOrder
+  requestFingerprint?: Prisma.SortOrderInput | Prisma.SortOrder
   email?: Prisma.SortOrderInput | Prisma.SortOrder
   phone?: Prisma.SortOrderInput | Prisma.SortOrder
   currency?: Prisma.SortOrder
@@ -442,6 +453,7 @@ export type OrderScalarWhereWithAggregatesInput = {
   userId?: Prisma.UuidNullableWithAggregatesFilter<"Order"> | string | null
   orderNumber?: Prisma.StringWithAggregatesFilter<"Order"> | string
   idempotencyKey?: Prisma.StringWithAggregatesFilter<"Order"> | string
+  requestFingerprint?: Prisma.StringNullableWithAggregatesFilter<"Order"> | string | null
   email?: Prisma.StringNullableWithAggregatesFilter<"Order"> | string | null
   phone?: Prisma.StringNullableWithAggregatesFilter<"Order"> | string | null
   currency?: Prisma.StringWithAggregatesFilter<"Order"> | string
@@ -463,6 +475,7 @@ export type OrderCreateInput = {
   id?: string
   orderNumber: string
   idempotencyKey: string
+  requestFingerprint?: string | null
   email?: string | null
   phone?: string | null
   currency?: string
@@ -491,6 +504,7 @@ export type OrderUncheckedCreateInput = {
   userId?: string | null
   orderNumber: string
   idempotencyKey: string
+  requestFingerprint?: string | null
   email?: string | null
   phone?: string | null
   currency?: string
@@ -517,6 +531,7 @@ export type OrderUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   orderNumber?: Prisma.StringFieldUpdateOperationsInput | string
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   currency?: Prisma.StringFieldUpdateOperationsInput | string
@@ -545,6 +560,7 @@ export type OrderUncheckedUpdateInput = {
   userId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   orderNumber?: Prisma.StringFieldUpdateOperationsInput | string
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   currency?: Prisma.StringFieldUpdateOperationsInput | string
@@ -572,6 +588,7 @@ export type OrderCreateManyInput = {
   userId?: string | null
   orderNumber: string
   idempotencyKey: string
+  requestFingerprint?: string | null
   email?: string | null
   phone?: string | null
   currency?: string
@@ -593,6 +610,7 @@ export type OrderUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   orderNumber?: Prisma.StringFieldUpdateOperationsInput | string
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   currency?: Prisma.StringFieldUpdateOperationsInput | string
@@ -615,6 +633,7 @@ export type OrderUncheckedUpdateManyInput = {
   userId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   orderNumber?: Prisma.StringFieldUpdateOperationsInput | string
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   currency?: Prisma.StringFieldUpdateOperationsInput | string
@@ -647,6 +666,7 @@ export type OrderCountOrderByAggregateInput = {
   userId?: Prisma.SortOrder
   orderNumber?: Prisma.SortOrder
   idempotencyKey?: Prisma.SortOrder
+  requestFingerprint?: Prisma.SortOrder
   email?: Prisma.SortOrder
   phone?: Prisma.SortOrder
   currency?: Prisma.SortOrder
@@ -676,6 +696,7 @@ export type OrderMaxOrderByAggregateInput = {
   userId?: Prisma.SortOrder
   orderNumber?: Prisma.SortOrder
   idempotencyKey?: Prisma.SortOrder
+  requestFingerprint?: Prisma.SortOrder
   email?: Prisma.SortOrder
   phone?: Prisma.SortOrder
   currency?: Prisma.SortOrder
@@ -698,6 +719,7 @@ export type OrderMinOrderByAggregateInput = {
   userId?: Prisma.SortOrder
   orderNumber?: Prisma.SortOrder
   idempotencyKey?: Prisma.SortOrder
+  requestFingerprint?: Prisma.SortOrder
   email?: Prisma.SortOrder
   phone?: Prisma.SortOrder
   currency?: Prisma.SortOrder
@@ -856,6 +878,7 @@ export type OrderCreateWithoutUserInput = {
   id?: string
   orderNumber: string
   idempotencyKey: string
+  requestFingerprint?: string | null
   email?: string | null
   phone?: string | null
   currency?: string
@@ -882,6 +905,7 @@ export type OrderUncheckedCreateWithoutUserInput = {
   id?: string
   orderNumber: string
   idempotencyKey: string
+  requestFingerprint?: string | null
   email?: string | null
   phone?: string | null
   currency?: string
@@ -938,6 +962,7 @@ export type OrderScalarWhereInput = {
   userId?: Prisma.UuidNullableFilter<"Order"> | string | null
   orderNumber?: Prisma.StringFilter<"Order"> | string
   idempotencyKey?: Prisma.StringFilter<"Order"> | string
+  requestFingerprint?: Prisma.StringNullableFilter<"Order"> | string | null
   email?: Prisma.StringNullableFilter<"Order"> | string | null
   phone?: Prisma.StringNullableFilter<"Order"> | string | null
   currency?: Prisma.StringFilter<"Order"> | string
@@ -959,6 +984,7 @@ export type OrderCreateWithoutItemsInput = {
   id?: string
   orderNumber: string
   idempotencyKey: string
+  requestFingerprint?: string | null
   email?: string | null
   phone?: string | null
   currency?: string
@@ -986,6 +1012,7 @@ export type OrderUncheckedCreateWithoutItemsInput = {
   userId?: string | null
   orderNumber: string
   idempotencyKey: string
+  requestFingerprint?: string | null
   email?: string | null
   phone?: string | null
   currency?: string
@@ -1027,6 +1054,7 @@ export type OrderUpdateWithoutItemsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   orderNumber?: Prisma.StringFieldUpdateOperationsInput | string
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   currency?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1054,6 +1082,7 @@ export type OrderUncheckedUpdateWithoutItemsInput = {
   userId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   orderNumber?: Prisma.StringFieldUpdateOperationsInput | string
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   currency?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1079,6 +1108,7 @@ export type OrderCreateWithoutPaymentsInput = {
   id?: string
   orderNumber: string
   idempotencyKey: string
+  requestFingerprint?: string | null
   email?: string | null
   phone?: string | null
   currency?: string
@@ -1106,6 +1136,7 @@ export type OrderUncheckedCreateWithoutPaymentsInput = {
   userId?: string | null
   orderNumber: string
   idempotencyKey: string
+  requestFingerprint?: string | null
   email?: string | null
   phone?: string | null
   currency?: string
@@ -1147,6 +1178,7 @@ export type OrderUpdateWithoutPaymentsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   orderNumber?: Prisma.StringFieldUpdateOperationsInput | string
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   currency?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1174,6 +1206,7 @@ export type OrderUncheckedUpdateWithoutPaymentsInput = {
   userId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   orderNumber?: Prisma.StringFieldUpdateOperationsInput | string
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   currency?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1199,6 +1232,7 @@ export type OrderCreateWithoutTransactionsInput = {
   id?: string
   orderNumber: string
   idempotencyKey: string
+  requestFingerprint?: string | null
   email?: string | null
   phone?: string | null
   currency?: string
@@ -1226,6 +1260,7 @@ export type OrderUncheckedCreateWithoutTransactionsInput = {
   userId?: string | null
   orderNumber: string
   idempotencyKey: string
+  requestFingerprint?: string | null
   email?: string | null
   phone?: string | null
   currency?: string
@@ -1267,6 +1302,7 @@ export type OrderUpdateWithoutTransactionsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   orderNumber?: Prisma.StringFieldUpdateOperationsInput | string
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   currency?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1294,6 +1330,7 @@ export type OrderUncheckedUpdateWithoutTransactionsInput = {
   userId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   orderNumber?: Prisma.StringFieldUpdateOperationsInput | string
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   currency?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1319,6 +1356,7 @@ export type OrderCreateWithoutWalletTransactionsInput = {
   id?: string
   orderNumber: string
   idempotencyKey: string
+  requestFingerprint?: string | null
   email?: string | null
   phone?: string | null
   currency?: string
@@ -1346,6 +1384,7 @@ export type OrderUncheckedCreateWithoutWalletTransactionsInput = {
   userId?: string | null
   orderNumber: string
   idempotencyKey: string
+  requestFingerprint?: string | null
   email?: string | null
   phone?: string | null
   currency?: string
@@ -1387,6 +1426,7 @@ export type OrderUpdateWithoutWalletTransactionsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   orderNumber?: Prisma.StringFieldUpdateOperationsInput | string
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   currency?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1414,6 +1454,7 @@ export type OrderUncheckedUpdateWithoutWalletTransactionsInput = {
   userId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   orderNumber?: Prisma.StringFieldUpdateOperationsInput | string
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   currency?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1439,6 +1480,7 @@ export type OrderCreateWithoutCouponUsagesInput = {
   id?: string
   orderNumber: string
   idempotencyKey: string
+  requestFingerprint?: string | null
   email?: string | null
   phone?: string | null
   currency?: string
@@ -1466,6 +1508,7 @@ export type OrderUncheckedCreateWithoutCouponUsagesInput = {
   userId?: string | null
   orderNumber: string
   idempotencyKey: string
+  requestFingerprint?: string | null
   email?: string | null
   phone?: string | null
   currency?: string
@@ -1507,6 +1550,7 @@ export type OrderUpdateWithoutCouponUsagesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   orderNumber?: Prisma.StringFieldUpdateOperationsInput | string
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   currency?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1534,6 +1578,7 @@ export type OrderUncheckedUpdateWithoutCouponUsagesInput = {
   userId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   orderNumber?: Prisma.StringFieldUpdateOperationsInput | string
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   currency?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1559,6 +1604,7 @@ export type OrderCreateManyUserInput = {
   id?: string
   orderNumber: string
   idempotencyKey: string
+  requestFingerprint?: string | null
   email?: string | null
   phone?: string | null
   currency?: string
@@ -1580,6 +1626,7 @@ export type OrderUpdateWithoutUserInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   orderNumber?: Prisma.StringFieldUpdateOperationsInput | string
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   currency?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1606,6 +1653,7 @@ export type OrderUncheckedUpdateWithoutUserInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   orderNumber?: Prisma.StringFieldUpdateOperationsInput | string
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   currency?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1632,6 +1680,7 @@ export type OrderUncheckedUpdateManyWithoutUserInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   orderNumber?: Prisma.StringFieldUpdateOperationsInput | string
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  requestFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   currency?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1721,6 +1770,7 @@ export type OrderSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   userId?: boolean
   orderNumber?: boolean
   idempotencyKey?: boolean
+  requestFingerprint?: boolean
   email?: boolean
   phone?: boolean
   currency?: boolean
@@ -1750,6 +1800,7 @@ export type OrderSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensi
   userId?: boolean
   orderNumber?: boolean
   idempotencyKey?: boolean
+  requestFingerprint?: boolean
   email?: boolean
   phone?: boolean
   currency?: boolean
@@ -1773,6 +1824,7 @@ export type OrderSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensi
   userId?: boolean
   orderNumber?: boolean
   idempotencyKey?: boolean
+  requestFingerprint?: boolean
   email?: boolean
   phone?: boolean
   currency?: boolean
@@ -1796,6 +1848,7 @@ export type OrderSelectScalar = {
   userId?: boolean
   orderNumber?: boolean
   idempotencyKey?: boolean
+  requestFingerprint?: boolean
   email?: boolean
   phone?: boolean
   currency?: boolean
@@ -1813,7 +1866,7 @@ export type OrderSelectScalar = {
   updatedAt?: boolean
 }
 
-export type OrderOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "orderNumber" | "idempotencyKey" | "email" | "phone" | "currency" | "subtotalAmount" | "discountAmount" | "feeAmount" | "totalAmount" | "status" | "notes" | "expiresAt" | "paidAt" | "completedAt" | "cancelledAt" | "createdAt" | "updatedAt", ExtArgs["result"]["order"]>
+export type OrderOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "orderNumber" | "idempotencyKey" | "requestFingerprint" | "email" | "phone" | "currency" | "subtotalAmount" | "discountAmount" | "feeAmount" | "totalAmount" | "status" | "notes" | "expiresAt" | "paidAt" | "completedAt" | "cancelledAt" | "createdAt" | "updatedAt", ExtArgs["result"]["order"]>
 export type OrderInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.Order$userArgs<ExtArgs>
   items?: boolean | Prisma.Order$itemsArgs<ExtArgs>
@@ -1845,6 +1898,7 @@ export type $OrderPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
     userId: string | null
     orderNumber: string
     idempotencyKey: string
+    requestFingerprint: string | null
     email: string | null
     phone: string | null
     currency: string
@@ -2293,6 +2347,7 @@ export interface OrderFieldRefs {
   readonly userId: Prisma.FieldRef<"Order", 'String'>
   readonly orderNumber: Prisma.FieldRef<"Order", 'String'>
   readonly idempotencyKey: Prisma.FieldRef<"Order", 'String'>
+  readonly requestFingerprint: Prisma.FieldRef<"Order", 'String'>
   readonly email: Prisma.FieldRef<"Order", 'String'>
   readonly phone: Prisma.FieldRef<"Order", 'String'>
   readonly currency: Prisma.FieldRef<"Order", 'String'>

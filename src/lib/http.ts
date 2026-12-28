@@ -1,4 +1,4 @@
-﻿import { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 
 export function jsonError(
   status: number,
@@ -36,7 +36,23 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
 
 export async function readJsonBody(request: Request): Promise<unknown> {
   try {
-    return await request.json();
+    const maxBytes = 64 * 1024;
+    if (Number(request.headers.get("content-length") ?? 0) > maxBytes || !request.body) return undefined;
+    const reader = request.body.getReader();
+    const decoder = new TextDecoder("utf-8", { fatal: true });
+    let size = 0;
+    let body = "";
+    try {
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        size += value.byteLength;
+        if (size > maxBytes) { await reader.cancel(); return undefined; }
+        body += decoder.decode(value, { stream: true });
+      }
+      body += decoder.decode();
+      return JSON.parse(body);
+    } finally { reader.releaseLock(); }
   } catch {
     return undefined;
   }

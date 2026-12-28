@@ -1,47 +1,54 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# TopupStore
 
-## Getting Started
+Next.js 16, React 19, TypeScript, Prisma 7 and PostgreSQL. Customers select a game, validate player fields, create an order, pay using Midtrans Snap (when configured), and track the order. Admins manage the catalog, orders, payments, users, and audit logs. Supplier delivery is manual until a provider is selected and tested.
 
-First, run the development server:
+## Local setup
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+1. Install Node.js 24 and PostgreSQL, create an empty database (for example `topupstore_db`).
+2. Copy `.env.example` to `.env`. Configure `DATABASE_URL` and a random secret of at least 32 characters for `AUTH_SECRET` and `MAINTENANCE_SECRET`. Generate secrets with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
+3. Run:
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Admin account setup
-
-1. Register the account through `/register`.
-2. From the project directory in PowerShell, promote that account using its registered email:
-
-   ```powershell
-   npm run admin:promote -- admin@example.com
+   ```sh
+   npm ci
+   npx prisma migrate deploy
+   npx prisma generate
+   npm run dev
    ```
 
-The script loads `DATABASE_URL` from the project environment, verifies the account exists, and updates only its role to `ADMIN`. It does not create accounts or change passwords, email addresses, or profile data. The command fails without changing data if the email is not registered.
+4. Open http://localhost:3000. Register through /register, then promote your own account with `npm run admin:promote -- admin@example.com`. The script only updates an existing user's role.
 
-## Learn More
+For existing installations, back up the database, then run the migrations before restarting the application. The new additive migration introduces a request fingerprint and shared rate-limit table. Existing legacy idempotency keys lacking fingerprints are rejected on replay instead of silently accepting another request.
 
-To learn more about Next.js, take a look at the following resources:
+## Midtrans sandbox
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- Set `APP_URL` to the HTTPS test deployment URL, `MIDTRANS_ENV=sandbox`, `MIDTRANS_ENABLED=true`, and your sandbox `MIDTRANS_SERVER_KEY` and `MIDTRANS_SIGNATURE_SECRET`. The signature secret is separate from the API server key (new Midtrans accounts); never prefix either with NEXT_PUBLIC.
+- Configure Payment Notification URL in the sandbox dashboard as `https://<your-domain>/api/payments/midtrans/webhook`; configure finish/unfinish/error redirects to the storefront as appropriate. No credentials are exposed to the browser.
+- Create a test order, open detail, click Bayar melalui Midtrans, pay using sandbox test instruments, and verify the webhook or use Perbarui status pembayaran.
+- Verify that unpaid, mismatched amount, wrong signature, refund/chargeback, and duplicate webhooks cannot trigger delivery. Verify concurrent create requests use one merchant order number.
+- The provider's GET Status response, not the browser callback, determines payment success. Refund, chargeback, or conflicting terminal status require manual review; automated refunds and net revenue accounting are not implemented.
+- Admins must only record fulfillment after verifying that a top-up was actually delivered. The manual fulfillment action requires a paid order and an external delivery reference. It does not send game credits itself.
+- Do not switch `MIDTRANS_ENV` to production or accept real money until sandbox, concurrency, recovery, reconciliation, and fulfillment have all passed end-to-end tests. Check official docs: https://docs.midtrans.com/docs/snap-snap-integration-guide and https://docs.midtrans.com/docs/https-notification-webhooks.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Maintenance
 
-## Deploy on Vercel
+The protected `POST /api/internal/maintenance` expires up to 100 unpaid orders per call that have no payment reservation and removes expired rate-limit buckets. Configure your own scheduler to call it periodically with `Authorization: Bearer <MAINTENANCE_SECRET>`. It does not automatically expire existing provider payment attempts (to prevent losing track of late payments); reconcile these via admin and Midtrans. Legacy orders without expiry require review.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Deploy behind a trusted proxy that overwrites `x-real-ip` / `x-forwarded-for` with authenticated client IP information and prevents direct origin access. Rate-limit buckets are shared in PostgreSQL, with an additional local lookup failure limiter. Ensure HTTPS and keep secrets out of logs.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Supplier foundation
+
+The existing Supplier, SupplierProduct and SupplierTransaction tables hold provider identities, SKU mappings and delivery records. `src/lib/suppliers/adapter.ts` defines the interface for future provider submission & lookup with stable idempotency and cost controls. Read-only supplier list and manual fulfillment are available to administrators; automatic supplier calls, SKU mapping CRUD, and supplier reconciliation are not implemented.
+
+## Quality checks
+
+```sh
+npx prisma validate
+npm test
+npm run typecheck
+npm run lint
+npm run build
+```
+
+The unit tests cover request fingerprint, required player fields, payment-status classification, signature verification, redirect origin, and order transitions. CI runs static checks and unit tests. A live PostgreSQL integration and Midtrans sandbox end-to-end verification are required prior to production.
+
+Not yet implemented: password reset/email verification, automated supplier fulfillment, automated refund/chargeback processing, promo & wallet flows, net financial reporting, and end-to-end monitoring.
