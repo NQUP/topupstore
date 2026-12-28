@@ -11,6 +11,11 @@ import {
   Menu,
   Package,
   Tag,
+  ClipboardList,
+  Users,
+  History,
+  Truck,
+  Settings,
   X,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
@@ -23,6 +28,11 @@ const navigation = [
   { href: "/admin/categories", label: "Kategori", icon: Tag },
   { href: "/admin/games", label: "Game", icon: Gamepad2 },
   { href: "/admin/products", label: "Produk", icon: Package },
+  { href: "/admin/orders", label: "Pesanan & Pembayaran", icon: ClipboardList },
+  { href: "/admin/users", label: "Pengguna", icon: Users },
+  { href: "/admin/suppliers", label: "Supplier", icon: Truck },
+  { href: "/admin/audit-logs", label: "Audit log", icon: History },
+  { href: "/admin/settings", label: "Pengaturan", icon: Settings },
 ];
 
 export default function AdminShell({ email, children }: { email: string; children: ReactNode }) {
@@ -60,7 +70,7 @@ export default function AdminShell({ email, children }: { email: string; childre
         <div className="px-5 pb-2 pt-5 text-xs font-extrabold uppercase tracking-[.14em] text-slate-500">
           Menu utama
         </div>
-        <nav className="grid gap-1.5 px-3" aria-label="Navigasi admin">
+        <nav className="grid gap-1.5 px-3 overflow-y-auto" aria-label="Navigasi admin">
           {navigation.map(({ href, label, icon: Icon }) => {
             const active = pathname === href || (href !== "/admin" && pathname.startsWith(`${href}/`));
             return (

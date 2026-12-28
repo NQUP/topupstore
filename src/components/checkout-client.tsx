@@ -45,7 +45,14 @@ export default function CheckoutClient({ gameSlug, productId }: { gameSlug: stri
     if (!Object.keys(values).length) { setError("Data pemain belum lengkap. Kembali ke halaman game untuk mengisinya."); return; }
     setSubmitting(true); setError(null);
     try {
-      const order = await createOrder({ gameProductId: product.id, customerInput: values, ...(phone.trim() ? { phone: phone.trim() } : {}) }, crypto.randomUUID());
+      const payload = { gameProductId: product.id, customerInput: values, ...(phone.trim() ? { phone: phone.trim() } : {}) };
+      const scope = `topupstore_checkout_key:${user.id}:${product.id}`;
+      const serialized = JSON.stringify(payload);
+      const saved = JSON.parse(sessionStorage.getItem(scope) ?? "null") as { key: string; payload: string } | null;
+      const key = saved?.payload === serialized ? saved.key : crypto.randomUUID();
+      sessionStorage.setItem(scope, JSON.stringify({ key, payload: serialized }));
+      const order = await createOrder(payload, key);
+      sessionStorage.removeItem(scope);
       sessionStorage.removeItem("topupstore_checkout_draft");
       router.push(`/orders/${order.id}`);
     } catch (caught) {

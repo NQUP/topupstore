@@ -1,7 +1,9 @@
-﻿import { getCurrentUser } from "@/lib/auth/current-user";
+import { enforceRateLimit } from "@/lib/shared-rate-limit";
+import { getCurrentUser } from "@/lib/auth/current-user";
 import { jsonError, jsonSuccess, readJsonBody } from "@/lib/http";
 import {
   createOrder,
+  InvalidPlayerInputError,
   getAuditRequestMetadata,
   OrderIdempotencyConflictError,
   OrderProductUnavailableError,
@@ -19,6 +21,9 @@ export async function POST(request: Request) {
   if (!user) {
     return jsonError(401, "UNAUTHENTICATED", "Authentication is required.");
   }
+
+  const limited = await enforceRateLimit("checkout", user.id, 15, 60_000);
+  if (limited) return limited;
 
   const idempotencyKey = validateIdempotencyKey(
     request.headers.get("idempotency-key"),
@@ -49,6 +54,7 @@ export async function POST(request: Request) {
       { status: result.created ? 201 : 200 },
     );
   } catch (error) {
+    if (error instanceof InvalidPlayerInputError) return jsonError(400, "INVALID_PLAYER_INPUT", "Data pemain tidak sesuai dengan ketentuan game.");
     if (error instanceof OrderProductUnavailableError) {
       return jsonError(
         404,
@@ -60,7 +66,7 @@ export async function POST(request: Request) {
       return jsonError(
         409,
         "IDEMPOTENCY_KEY_CONFLICT",
-        "The Idempotency-Key is already associated with another user.",
+        "The Idempotency-Key is already associated with a different request.",
       );
     }
 

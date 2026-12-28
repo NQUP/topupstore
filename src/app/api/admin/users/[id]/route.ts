@@ -14,8 +14,12 @@ export async function PATCH(request: Request, { params }: RouteContext) {
   const role = roles.find((candidate) => candidate === parsed.role);
   if (!role) return jsonError(400, "VALIDATION_ERROR", "Invalid role change.");
   if (!isUuid(id)) return jsonError(400, "VALIDATION_ERROR", "Invalid user ID.");
+  if (id === admin.id && role !== "ADMIN") return jsonError(409, "SELF_DEMOTION", "Admin tidak dapat mengubah perannya sendiri.");
   try {
     const user = await prisma.$transaction(async (transaction) => {
+      await transaction.$queryRaw`SELECT pg_advisory_xact_lock(82742001)::text`;
+      const actor = await transaction.user.findUnique({ where: { id: admin.id }, select: { role: true, status: true } });
+      if (actor?.role !== "ADMIN" || actor.status !== "ACTIVE") throw new Error("Admin access changed.");
       const existing = await transaction.user.findUnique({ where: { id } }); if (!existing) return null;
       const updated = await transaction.user.update({ where: { id }, data: { role } });
       await transaction.auditLog.create({ data: { userId: admin.id, action: "UPDATE", entityType: "User", entityId: id, beforeData: { role: existing.role }, afterData: { role: updated.role }, metadata: getAuditRequestMetadata(request) ?? {} } });

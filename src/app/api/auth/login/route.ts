@@ -1,3 +1,4 @@
+import { enforceRateLimit, rateLimitClientIp } from "@/lib/shared-rate-limit";
 import { AuthConfigurationError, assertAuthConfigured, createSessionToken, sessionCookie } from "@/lib/auth/session";
 import { verifyPassword } from "@/lib/auth/password";
 import { jsonError, jsonSuccess, readJsonBody } from "@/lib/http";
@@ -7,11 +8,16 @@ import { validateLogin } from "@/lib/validation";
 export async function POST(request: Request) {
   try {
     assertAuthConfigured();
+    const limited = await enforceRateLimit("login-ip", rateLimitClientIp(request), 10, 60_000);
+    if (limited) return limited;
 
     const parsed = validateLogin(await readJsonBody(request));
     if ("errors" in parsed) {
       return jsonError(400, "VALIDATION_ERROR", "Invalid login data.", parsed.errors);
     }
+
+    const accountLimited = await enforceRateLimit("login-account", parsed.data.email, 10, 5 * 60_000);
+    if (accountLimited) return accountLimited;
 
     const user = await prisma.user.findUnique({
       where: { email: parsed.data.email },

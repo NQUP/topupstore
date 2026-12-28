@@ -1,0 +1,8 @@
+ALTER TABLE "Order" ADD COLUMN "requestFingerprint" CHAR(64);
+CREATE TABLE "RateLimitBucket" (
+    "key" CHAR(64) NOT NULL,
+    "count" INTEGER NOT NULL DEFAULT 0,
+    "expiresAt" TIMESTAMP(3) NOT NULL,
+    CONSTRAINT "RateLimitBucket_pkey" PRIMARY KEY ("key")
+);
+CREATE INDEX "RateLimitBucket_expiresAt_idx" ON "RateLimitBucket"("expiresAt");

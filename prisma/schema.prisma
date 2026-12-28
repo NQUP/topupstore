@@ -213,6 +213,7 @@ model Order {
   userId         String?     @db.Uuid
   orderNumber    String      @unique @db.VarChar(32)
   idempotencyKey String      @unique @db.VarChar(128)
+  requestFingerprint String? @db.Char(64)
   email          String?     @db.VarChar(255)
   phone          String?     @db.VarChar(32)
   currency       String      @default("IDR") @db.Char(3)
@@ -535,4 +536,12 @@ model AuditLog {
   @@index([userId, createdAt])
   @@index([entityType, entityId, createdAt])
   @@index([action, createdAt])
+}
+
+model RateLimitBucket {
+  key String @id @db.Char(64)
+  count Int @default(0)
+  expiresAt DateTime
+
+  @@index([expiresAt])
 }

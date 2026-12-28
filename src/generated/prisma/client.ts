@@ -141,3 +141,8 @@ export type SiteSetting = Prisma.SiteSettingModel
  * 
  */
 export type AuditLog = Prisma.AuditLogModel
+/**
+ * Model RateLimitBucket
+ * 
+ */
+export type RateLimitBucket = Prisma.RateLimitBucketModel

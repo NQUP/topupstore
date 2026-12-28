@@ -1,3 +1,4 @@
+import { enforceRateLimit, rateLimitClientIp } from "@/lib/shared-rate-limit";
 import { AuthConfigurationError, assertAuthConfigured, createSessionToken, sessionCookie } from "@/lib/auth/session";
 import { hashPassword } from "@/lib/auth/password";
 import { jsonError, jsonSuccess, readJsonBody } from "@/lib/http";
@@ -7,6 +8,8 @@ import { isPrismaKnownError, validateRegistration } from "@/lib/validation";
 export async function POST(request: Request) {
   try {
     assertAuthConfigured();
+    const limited = await enforceRateLimit("register-ip", rateLimitClientIp(request), 5, 60_000);
+    if (limited) return limited;
 
     const parsed = validateRegistration(await readJsonBody(request));
     if ("errors" in parsed) {

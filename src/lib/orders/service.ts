@@ -7,6 +7,7 @@ import type { ValidatedOrder } from "@/lib/validation";
 import { prisma } from "@/lib/prisma";
 
 import { assertOrderStatusTransition } from "./status";
+import { orderFingerprint, validatePlayerInput } from "./input";
 
 const orderSelect = {
   id: true,
@@ -70,9 +71,11 @@ export class OrderProductUnavailableError extends Error {
 
 export class OrderIdempotencyConflictError extends Error {
   constructor() {
-    super("The idempotency key belongs to another user.");
+    super("The idempotency key is already associated with a different request.");
   }
 }
+
+export class InvalidPlayerInputError extends Error {}
 
 function createOrderNumber() {
   const alphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
@@ -136,13 +139,14 @@ export async function createOrder(
   idempotencyKey: string,
   auditMetadata: AuditRequestMetadata,
 ) {
+  const fingerprint = orderFingerprint(input);
   const existingOrder = await findOrderByIdempotencyKey(idempotencyKey);
   if (existingOrder) {
     const owner = await prisma.order.findUnique({
       where: { id: existingOrder.id },
-      select: { userId: true },
+      select: { userId: true, requestFingerprint: true },
     });
-    if (owner?.userId !== user.id) {
+    if (owner?.userId !== user.id || owner.requestFingerprint !== fingerprint) {
       throw new OrderIdempotencyConflictError();
     }
 
@@ -178,6 +182,7 @@ export async function createOrder(
               select: {
                 id: true,
                 name: true,
+                inputSchema: true,
               },
             },
           },
@@ -187,11 +192,17 @@ export async function createOrder(
           throw new OrderProductUnavailableError();
         }
 
+        const playerInput = validatePlayerInput(product.game.inputSchema, input.customerInput);
+        if (!playerInput) throw new InvalidPlayerInputError();
+        if (product.sellingPrice.lte(0)) throw new OrderProductUnavailableError();
+
         const createdOrder = await transaction.order.create({
           data: {
             userId: user.id,
             orderNumber,
             idempotencyKey,
+            requestFingerprint: fingerprint,
+            expiresAt: new Date(Date.now() + 60 * 60 * 1000),
             email: input.email ?? user.email,
             ...(input.phone ? { phone: input.phone } : {}),
             currency: product.currency,
@@ -210,7 +221,7 @@ export async function createOrder(
                 ...(product.denomination
                   ? { denomination: product.denomination }
                   : {}),
-                customerInput: input.customerInput as Prisma.InputJsonObject,
+                customerInput: playerInput as Prisma.InputJsonObject,
                 quantity: 1,
                 unitPrice: product.sellingPrice,
                 ...(product.costPrice ? { unitCost: product.costPrice } : {}),
@@ -261,9 +272,9 @@ export async function createOrder(
         if (duplicateOrder) {
           const owner = await prisma.order.findUnique({
             where: { id: duplicateOrder.id },
-            select: { userId: true },
+            select: { userId: true, requestFingerprint: true },
           });
-          if (owner?.userId === user.id) {
+          if (owner?.userId === user.id && owner.requestFingerprint === fingerprint) {
             return { order: serializeOrder(duplicateOrder), created: false };
           }
 
@@ -443,20 +454,16 @@ export async function transitionOrderStatus(
 
     assertOrderStatusTransition(currentOrder.status, nextStatus);
     const now = new Date();
-    const updatedOrder = await transaction.order.update({
-      where: { id: currentOrder.id },
+    const changed = await transaction.order.updateMany({
+      where: { id: currentOrder.id, status: currentOrder.status },
       data: {
         status: nextStatus,
         ...(nextStatus === "COMPLETED" ? { completedAt: now } : {}),
         ...(nextStatus === "CANCELLED" ? { cancelledAt: now } : {}),
       },
-      select: {
-        id: true,
-        orderNumber: true,
-        status: true,
-        updatedAt: true,
-      },
     });
+    if (changed.count !== 1) throw new Error("Order status changed concurrently.");
+    const updatedOrder = await transaction.order.findUniqueOrThrow({ where: { id: currentOrder.id }, select: { id: true, orderNumber: true, status: true, updatedAt: true } });
 
     await transaction.auditLog.create({
       data: {
