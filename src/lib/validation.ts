@@ -17,7 +17,14 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const IDEMPOTENCY_KEY_PATTERN = /^[A-Za-z0-9._:-]{8,128}$/;
 const PHONE_PATTERN = /^\+?[0-9][0-9 ()-]{5,30}$/;
+const ORDER_NUMBER_PATTERN =
+  /^(?:TS-(?:[A-HJ-NP-Z2-9]{12}|[A-Z0-9]{7})|ORD-\d{8}-[A-F0-9]{12})$/;
 const FORBIDDEN_JSON_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
+export type ValidatedOrderLookup = {
+  orderNumber: string;
+  factor: { type: "email" | "phone"; value: string };
+};
 
 function getString(value: unknown, maxLength: number) {
   return typeof value === "string" && value.length <= maxLength
@@ -249,6 +256,58 @@ export function validateOrder(value: unknown):
 
 export function validateIdempotencyKey(value: string | null) {
   return value && IDEMPOTENCY_KEY_PATTERN.test(value) ? value : null;
+}
+
+export function validateOrderLookup(value: unknown):
+  | { data: ValidatedOrderLookup }
+  | { errors: Record<string, string> } {
+  if (!isRecord(value)) {
+    return { errors: { body: "Request body must be a JSON object." } };
+  }
+
+  const orderNumber = getString(value.code, 32)?.toUpperCase();
+  const contact = getString(value.contact, 255);
+  const errors: Record<string, string> = {};
+
+  if (!orderNumber || !ORDER_NUMBER_PATTERN.test(orderNumber)) {
+    errors.code = "Masukkan kode pesanan yang valid.";
+  }
+
+  if (!contact) {
+    errors.contact = "Masukkan email atau nomor WhatsApp pemesan.";
+  }
+
+  if (contact && EMAIL_PATTERN.test(contact)) {
+    if (Object.keys(errors).length > 0 || !orderNumber) {
+      return { errors };
+    }
+
+    return {
+      data: {
+        orderNumber,
+        factor: { type: "email", value: contact.toLowerCase() },
+      },
+    };
+  }
+
+  if (contact && contact.length <= 32 && PHONE_PATTERN.test(contact)) {
+    if (Object.keys(errors).length > 0 || !orderNumber) {
+      return { errors };
+    }
+
+    return {
+      data: {
+        orderNumber,
+        factor: { type: "phone", value: contact },
+      },
+    };
+  }
+
+  if (contact) {
+    errors.contact = "Masukkan email atau nomor WhatsApp yang valid.";
+  }
+
+  return { errors };
 }
 
 export function isUuid(value: string) {

@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from "node:crypto";
+import { createHash, randomInt, randomUUID } from "node:crypto";
 
 import type { Prisma } from "@/generated/prisma/client";
 import type { OrderStatus } from "@/generated/prisma/enums";
@@ -75,10 +75,12 @@ export class OrderIdempotencyConflictError extends Error {
 }
 
 function createOrderNumber() {
-  const date = new Date().toISOString().slice(0, 10).replaceAll("-", "");
-  const suffix = randomUUID().replaceAll("-", "").slice(0, 12).toUpperCase();
+  const alphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+  const suffix = Array.from({ length: 12 }, () =>
+    alphabet[randomInt(alphabet.length)],
+  ).join("");
 
-  return `ORD-${date}-${suffix}`;
+  return `TS-${suffix}`;
 }
 
 function createTransactionReference() {
@@ -147,128 +149,140 @@ export async function createOrder(
     return { order: serializeOrder(existingOrder), created: false };
   }
 
-  try {
-    const order = await prisma.$transaction(async (transaction) => {
-      const product = await transaction.gameProduct.findFirst({
-        where: {
-          id: input.gameProductId,
-          status: "ACTIVE",
-          game: {
-            is: {
-              status: "ACTIVE",
-              category: { is: { isActive: true } },
+  const maxOrderNumberAttempts = 5;
+  for (let attempt = 0; attempt < maxOrderNumberAttempts; attempt += 1) {
+    const orderNumber = createOrderNumber();
+
+    try {
+      const order = await prisma.$transaction(async (transaction) => {
+        const product = await transaction.gameProduct.findFirst({
+          where: {
+            id: input.gameProductId,
+            status: "ACTIVE",
+            game: {
+              is: {
+                status: "ACTIVE",
+                category: { is: { isActive: true } },
+              },
             },
           },
-        },
-        select: {
-          id: true,
-          sku: true,
-          name: true,
-          denomination: true,
-          currency: true,
-          costPrice: true,
-          sellingPrice: true,
-          game: {
-            select: {
-              id: true,
-              name: true,
+          select: {
+            id: true,
+            sku: true,
+            name: true,
+            denomination: true,
+            currency: true,
+            costPrice: true,
+            sellingPrice: true,
+            game: {
+              select: {
+                id: true,
+                name: true,
+              },
             },
           },
-        },
-      });
-
-      if (!product) {
-        throw new OrderProductUnavailableError();
-      }
-
-      const orderNumber = createOrderNumber();
-      const createdOrder = await transaction.order.create({
-        data: {
-          userId: user.id,
-          orderNumber,
-          idempotencyKey,
-          email: input.email ?? user.email,
-          ...(input.phone ? { phone: input.phone } : {}),
-          currency: product.currency,
-          subtotalAmount: product.sellingPrice,
-          discountAmount: 0,
-          feeAmount: 0,
-          totalAmount: product.sellingPrice,
-          status: "AWAITING_PAYMENT",
-          items: {
-            create: {
-              gameId: product.game.id,
-              gameProductId: product.id,
-              gameName: product.game.name,
-              productName: product.name,
-              productSku: product.sku,
-              ...(product.denomination
-                ? { denomination: product.denomination }
-                : {}),
-              customerInput: input.customerInput as Prisma.InputJsonObject,
-              quantity: 1,
-              unitPrice: product.sellingPrice,
-              ...(product.costPrice ? { unitCost: product.costPrice } : {}),
-              totalAmount: product.sellingPrice,
-            },
-          },
-          transactions: {
-            create: {
-              reference: createTransactionReference(),
-              idempotencyKey: createPaymentTransactionIdempotencyKey(idempotencyKey),
-              type: "PAYMENT",
-              status: "PENDING",
-              amount: product.sellingPrice,
-              currency: product.currency,
-              description: "Payment pending for order creation.",
-              metadata: { source: "order_api" },
-            },
-          },
-        },
-        select: orderSelect,
-      });
-
-      await transaction.auditLog.create({
-        data: {
-          userId: user.id,
-          action: "CREATE",
-          entityType: "Order",
-          entityId: createdOrder.id,
-          ...auditMetadata,
-          afterData: {
-            orderNumber: createdOrder.orderNumber,
-            status: createdOrder.status,
-            totalAmount: createdOrder.totalAmount.toString(),
-            currency: createdOrder.currency,
-          },
-          metadata: { source: "api" },
-        },
-      });
-
-      return createdOrder;
-    });
-
-    return { order: serializeOrder(order), created: true };
-  } catch (error) {
-    if (!(error instanceof OrderProductUnavailableError) && isUniqueConstraintError(error)) {
-      const duplicateOrder = await findOrderByIdempotencyKey(idempotencyKey);
-      if (duplicateOrder) {
-        const owner = await prisma.order.findUnique({
-          where: { id: duplicateOrder.id },
-          select: { userId: true },
         });
-        if (owner?.userId === user.id) {
-          return { order: serializeOrder(duplicateOrder), created: false };
+
+        if (!product) {
+          throw new OrderProductUnavailableError();
+        }
+
+        const createdOrder = await transaction.order.create({
+          data: {
+            userId: user.id,
+            orderNumber,
+            idempotencyKey,
+            email: input.email ?? user.email,
+            ...(input.phone ? { phone: input.phone } : {}),
+            currency: product.currency,
+            subtotalAmount: product.sellingPrice,
+            discountAmount: 0,
+            feeAmount: 0,
+            totalAmount: product.sellingPrice,
+            status: "AWAITING_PAYMENT",
+            items: {
+              create: {
+                gameId: product.game.id,
+                gameProductId: product.id,
+                gameName: product.game.name,
+                productName: product.name,
+                productSku: product.sku,
+                ...(product.denomination
+                  ? { denomination: product.denomination }
+                  : {}),
+                customerInput: input.customerInput as Prisma.InputJsonObject,
+                quantity: 1,
+                unitPrice: product.sellingPrice,
+                ...(product.costPrice ? { unitCost: product.costPrice } : {}),
+                totalAmount: product.sellingPrice,
+              },
+            },
+            transactions: {
+              create: {
+                reference: createTransactionReference(),
+                idempotencyKey:
+                  createPaymentTransactionIdempotencyKey(idempotencyKey),
+                type: "PAYMENT",
+                status: "PENDING",
+                amount: product.sellingPrice,
+                currency: product.currency,
+                description: "Payment pending for order creation.",
+                metadata: { source: "order_api" },
+              },
+            },
+          },
+          select: orderSelect,
+        });
+
+        await transaction.auditLog.create({
+          data: {
+            userId: user.id,
+            action: "CREATE",
+            entityType: "Order",
+            entityId: createdOrder.id,
+            ...auditMetadata,
+            afterData: {
+              orderNumber: createdOrder.orderNumber,
+              status: createdOrder.status,
+              totalAmount: createdOrder.totalAmount.toString(),
+              currency: createdOrder.currency,
+            },
+            metadata: { source: "api" },
+          },
+        });
+
+        return createdOrder;
+      });
+
+      return { order: serializeOrder(order), created: true };
+    } catch (error) {
+      if (isUniqueConstraintError(error)) {
+        const duplicateOrder = await findOrderByIdempotencyKey(idempotencyKey);
+        if (duplicateOrder) {
+          const owner = await prisma.order.findUnique({
+            where: { id: duplicateOrder.id },
+            select: { userId: true },
+          });
+          if (owner?.userId === user.id) {
+            return { order: serializeOrder(duplicateOrder), created: false };
+          }
+
+          throw new OrderIdempotencyConflictError();
+        }
+
+        if (
+          isOrderNumberUniqueConstraintError(error) &&
+          attempt < maxOrderNumberAttempts - 1
+        ) {
+          continue;
         }
       }
 
-      if (duplicateOrder) {
-        throw new OrderIdempotencyConflictError();
-      }
+      throw error;
     }
-
-    throw error;
   }
+
+  throw new Error("Unable to generate a unique order number after retries.");
 }
 
 function isUniqueConstraintError(error: unknown) {
@@ -277,6 +291,28 @@ function isUniqueConstraintError(error: unknown) {
     error !== null &&
     "code" in error &&
     error.code === "P2002"
+  );
+}
+
+function isOrderNumberUniqueConstraintError(error: unknown) {
+  if (
+    !isUniqueConstraintError(error) ||
+    typeof error !== "object" ||
+    error === null ||
+    !("meta" in error)
+  ) {
+    return false;
+  }
+
+  const meta = error.meta;
+  if (typeof meta !== "object" || meta === null || !("target" in meta)) {
+    return false;
+  }
+
+  const target = meta.target;
+  return (
+    (Array.isArray(target) && target.includes("orderNumber")) ||
+    (typeof target === "string" && target.includes("orderNumber"))
   );
 }
 
@@ -324,6 +360,59 @@ export async function getOrderById(user: AuthenticatedUser, orderId: string) {
   });
 
   return order ? serializeOrder(order) : null;
+}
+
+export async function getOrderStatusByNumber(
+  orderNumber: string,
+  factor: { type: "email" | "phone"; value: string },
+) {
+  const order = await prisma.order.findUnique({
+    where: { orderNumber },
+    select: {
+      orderNumber: true,
+      email: true,
+      phone: true,
+      status: true,
+      totalAmount: true,
+      currency: true,
+      createdAt: true,
+      updatedAt: true,
+      items: {
+        select: {
+          gameName: true,
+          productName: true,
+          denomination: true,
+        },
+      },
+    },
+  });
+
+  if (!order) {
+    return null;
+  }
+
+  const factorMatches =
+    factor.type === "email"
+      ? order.email?.trim().toLowerCase() === factor.value
+      : normalizePhone(order.phone ?? "") === normalizePhone(factor.value);
+
+  if (!factorMatches) {
+    return null;
+  }
+
+  return {
+    orderNumber: order.orderNumber,
+    status: order.status,
+    currency: order.currency,
+    createdAt: order.createdAt,
+    updatedAt: order.updatedAt,
+    totalAmount: order.totalAmount.toString(),
+    items: order.items,
+  };
+}
+
+function normalizePhone(value: string) {
+  return value.replace(/[ ()-]/g, "");
 }
 
 export class OrderNotFoundError extends Error {

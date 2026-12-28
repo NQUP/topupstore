@@ -26,7 +26,7 @@ export function AdminPageHeading({
       <button
         type="button"
         onClick={onAction}
-        className="btn-primary min-h-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700"
+        className="btn-primary min-h-11 rounded-xl px-5 shadow-lg shadow-violet-700/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700"
       >
         <Plus className="size-4" aria-hidden="true" /> {actionLabel}
       </button>
@@ -48,9 +48,10 @@ export function AdminNotice({ children, tone = "error" }: { children: ReactNode;
 
 export function AdminStatus({ active, label }: { active: boolean; label?: string }) {
   return (
-    <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-extrabold ${
-      active ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-700"
+    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-extrabold ring-1 ring-inset ${
+      active ? "bg-emerald-50 text-emerald-800 ring-emerald-200" : "bg-slate-100 text-slate-700 ring-slate-200"
     }`}>
+      <span className={`size-1.5 rounded-full ${active ? "bg-emerald-500" : "bg-slate-400"}`} aria-hidden="true" />
       {label ?? (active ? "Aktif" : "Nonaktif")}
     </span>
   );
@@ -111,7 +112,7 @@ export function AdminModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="admin-modal-title"
-        className="my-auto max-h-[calc(100vh-1.5rem)] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-2xl sm:max-h-[calc(100vh-3rem)]"
+        className="my-auto max-h-[calc(100vh-1.5rem)] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white shadow-2xl ring-1 ring-slate-900/10 sm:max-h-[calc(100vh-3rem)]"
       >
         <header className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-slate-200 bg-white px-5 py-4">
           <h3 id="admin-modal-title" className="text-lg font-black text-slate-950">{title}</h3>
